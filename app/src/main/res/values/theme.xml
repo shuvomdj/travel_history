@@ -1,0 +1,9 @@
+<resources>
+    <color name="sea">#071e2c</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sea</item>
+        <item name="android:statusBarColor">@color/sea</item>
+        <item name="android:navigationBarColor">@color/sea</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

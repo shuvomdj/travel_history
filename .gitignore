@@ -1,0 +1,10 @@
+build/
+.gradle/
+local.properties
+node_modules/
+# Private signing key: never commit
+*.jks
+keystore.properties
+# Built files
+*.apk
+*.zip

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Travel History</title>
+<style>
+@font-face{font-family:Overpass;font-weight:400;src:url(overpass-latin-ext-400.woff2) format("woff2");unicode-range:U+0100-02FF}
+@font-face{font-family:Overpass;font-weight:400;src:url(overpass-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Overpass;font-weight:600;src:url(overpass-latin-ext-600.woff2) format("woff2");unicode-range:U+0100-02FF}
+@font-face{font-family:Overpass;font-weight:600;src:url(overpass-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Overpass;font-weight:800;src:url(overpass-latin-ext-800.woff2) format("woff2");unicode-range:U+0100-02FF}
+@font-face{font-family:Overpass;font-weight:800;src:url(overpass-latin-800.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+:root{color-scheme:dark;--bg:#071e2c;--nav:#0d2d40;--sea:#14597c;--land:#efe5c9;--edge:#6d6549;--go:#3ccc6a;--ink:#fff;--dim:#a9c3cf;--rule:#1f4357;--wash:#12412f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+section{flex:1;overflow:hidden auto;padding:20px max(20px,calc(50vw - 560px)) 24px}
+h1{font-size:22px;font-weight:600;line-height:1.2;margin:0}
+h2{font-size:22px;line-height:1.15;margin:26px 0 8px;font-weight:800}
+h3{margin:28px 0 2px;font-size:19px}
+button,input,select{font:inherit;color:inherit;min-height:44px}button{cursor:pointer}
+:focus-visible{outline:3px solid #ff8a5c;outline-offset:2px}
+#home{display:flex;flex-direction:column;overflow:hidden;padding-bottom:18px}
+#ball{flex:1;min-height:0;margin:12px -20px;position:relative}
+#globe{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.fig{display:flex;justify-content:space-between;align-items:end;gap:14px}
+#pct{font-size:clamp(56px,20vw,84px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.fig p{margin:0 0 8px;text-align:right;line-height:1.35}.fig span{color:var(--dim);font-size:15px}
+#add{width:100%;height:52px;border:0;border-radius:10px;background:var(--go);color:#06240f;font-weight:600;font-size:17px;margin-top:12px}
+@media(orientation:landscape) and (max-height:560px){#home{display:grid;grid-template:auto 1fr auto auto/1.2fr 1fr;column-gap:28px}#home h1{grid-area:1/2}#ball{grid-area:1/1/5/2;margin:0}.fig{grid-area:3/2;display:block}.fig p{text-align:start;margin:8px 0 0}#add{grid-area:4/2}}
+#map{position:relative;margin:14px -20px 0;background:var(--sea)}
+svg#svg{display:block;width:100%;height:auto;max-height:70vh;overflow:hidden;cursor:grab;touch-action:pan-y}
+svg#svg.z{touch-action:none}
+#svg path,#svg circle{fill:var(--land);stroke:var(--edge);stroke-width:.6;vector-effect:non-scaling-stroke;cursor:pointer}
+#svg .on{fill:var(--go);stroke:#0d5226}#svg .mark{stroke-width:1}
+#tip{position:absolute;pointer-events:none;background:#fff;color:#12262f;padding:4px 10px 2px;border-radius:4px;font-weight:600;font-size:15px;white-space:nowrap;transform:translate(-50%,-140%)}
+.zoom{display:flex;gap:8px;margin-top:12px}
+.zoom button{background:var(--nav);border:1px solid #33596d;border-radius:8px;min-width:48px;padding:4px 14px 2px;font-weight:600}
+.dim{color:var(--dim);margin:8px 0;font-size:15px;max-width:70ch}
+#regions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 28px}
+#regions button{background:none;border:0;border-radius:8px;padding:10px 8px 8px;margin-inline:-8px;text-align:start;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+#regions button[aria-pressed=true]{background:var(--wash)}
+#regions b{font-weight:600}#regions i{grid-column:1/-1;height:10px;border-radius:5px;background:var(--rule);overflow:hidden}
+#regions u{display:block;height:100%;background:var(--go)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 8px}
+.bar input{flex:1 1 100%;border:1px solid #5b7f91;border-radius:8px;background:var(--nav);padding:6px 14px 4px;-webkit-user-select:text;user-select:text}
+.bar input::placeholder{color:var(--dim);opacity:1}
+.bar select{flex:1}.bar select,.bar button,#reset{border:1px solid #5b7f91;background:var(--nav);border-radius:8px;padding:6px 14px 4px}
+.bar button[aria-pressed=true]{background:var(--wash);border-color:var(--go)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:0 28px}
+.list button{display:flex;gap:12px;align-items:center;text-align:start;background:none;border:0;border-bottom:1px solid var(--rule);min-height:50px;padding:8px 4px 6px;line-height:1.25}
+.list button::before{content:"";flex:none;width:22px;height:22px;border:2px solid var(--dim);border-radius:5px;margin-top:-2px}
+.list button[aria-pressed=true]{font-weight:600;color:var(--go)}
+.list button[aria-pressed=true]::before{border-color:var(--go);background:var(--go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5' fill='none' stroke='%2306240f' stroke-width='2.6'/%3E%3C/svg%3E")}
+#reset{margin-top:28px}
+nav{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--nav)}
+nav button{background:none;border:0;color:var(--dim);font-size:13px;padding:10px 0 8px}
+nav button[aria-current=page]{color:var(--go);font-weight:800}
+nav svg{display:block;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:#fff;color:#0b2430;border-radius:10px;padding:6px 6px 6px 18px;display:flex;gap:14px;align-items:center;min-height:56px;font-weight:600}
+#toast.up{bottom:auto;top:8px}
+#toast span{padding-right:8px}#toast button{flex:none;background:#0d2d40;color:#fff;border:0;border-radius:7px;padding:4px 16px 2px;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<section id="home">
+ <h1>Travel History</h1>
+ <div id="ball"><canvas id="globe" role="img" aria-label="Globe with visited countries in green. Drag to spin it, tap a country to mark it. The Countries page does the same as a list."></canvas></div>
+ <div class="fig"><div id="pct">0%</div><p>of the world<br><b id="count">Loading the map…</b><br><span id="sub"></span></p></div>
+ <button id="add">Add a country</button>
+</section>
+<section id="flat" hidden>
+ <h1>World map</h1>
+ <div id="map"><svg id="svg" viewBox="0 0 1000 452" role="img" aria-label="World map with visited countries in green"><g id="g"></g></svg><div id="tip" hidden></div></div>
+ <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zall">Whole world</button></div>
+ <p class="dim">Tap a country to mark it. Pinch to reach small ones.</p>
+ <h2>By continent</h2>
+ <div id="regions"></div>
+</section>
+<section id="all" hidden>
+ <h1>Countries</h1>
+ <div class="bar"><input id="q" type="search" placeholder="Search for a country" aria-label="Search for a country" autocomplete="off"><select id="where" aria-label="Continent"><option value="">All continents</option></select><button id="only" aria-pressed="false">Visited only</button></div>
+ <div class="list" id="countries"></div>
+ <p id="none" class="dim" hidden></p>
+ <div id="terr"><h3>Territories</h3><p class="dim">These turn green too, but do not count toward your percentage.</p><div class="list" id="territories"></div></div>
+ <button id="reset">Clear my map</button>
+ <p class="dim" style="margin-top:28px">The total is 197: the 193 UN members plus Kosovo, Palestine, Taiwan and Vatican City. Map shapes: Natural Earth. Country data: mledoze/countries. Your map is stored on this phone.</p>
+</section>
+<nav aria-label="Pages">
+ <button data-p="home" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</button>
+ <button data-p="flat"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Map</button>
+ <button data-p="all"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Countries</button>
+</nav>
+<div id="toast" role="status" hidden><span id="msg"></span><button id="undo">Undo</button></div>
+<script src="d3.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), NS='http://www.w3.org/2000/svg';
+// Map area to zoom to for each continent, in map units: [left, top, right, bottom]
+const BOX={Africa:[440,130,645,380],Asia:[560,60,910,300],Europe:[445,25,625,155],'North America':[185,20,390,240],'South America':[265,215,425,445],Oceania:[790,190,1000,420]};
+const KEY='travel-map-v1', calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let rows=[], by={}, on=new Set(), region='', only=false, last=null, timer, globe=null, look=null;
+// In the app, Store (see MainActivity) writes to the phone; in a desktop browser, localStorage does
+const store=window.Store||{load:()=>localStorage.getItem(KEY),save:v=>localStorage.setItem(KEY,v)};
+try{on=new Set(JSON.parse(store.load()||'[]'))}catch{}
+const keep=()=>{try{store.save(JSON.stringify([...on]))}catch{}};
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const fmt=n=>(n>0&&n<.1?'<0.1':String(+n.toFixed(1)))+'%';
+
+/* ---------- drawing ---------- */
+function build(){
+  const add=(tag,r,at,cls)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);e.dataset.id=r.id;if(cls)e.setAttribute('class',cls);$('g').append(e);r.els.push(e)};
+  for(const r of rows){r.els=[];r.key=norm(r.name+' | '+r.alt);if(r.d)add('path',r,{d:r.d})}
+  for(const r of rows)if(r.x!=null)add('circle',r,{cx:r.x,cy:r.y,r:2.5},'mark');
+  for(const r of rows){
+    const b=document.createElement('button');b.textContent=r.name;b.dataset.id=r.id;r.btn=b;
+    $(r.country?'countries':'territories').append(b);
+  }
+  for(const n of Object.keys(BOX)){
+    const b=document.createElement('button');b.dataset.r=n;
+    b.innerHTML='<b></b><span></span><i><u></u></i>';b.firstChild.textContent=n;$('regions').append(b);$('where').append(new Option(n,n));
+  }
+}
+function render(){
+  for(const r of rows){const v=on.has(r.id);r.btn.setAttribute('aria-pressed',v);for(const e of r.els)e.classList.toggle('on',v)}
+  const all=rows.filter(r=>r.country), got=all.filter(r=>on.has(r.id)), t=rows.filter(r=>!r.country&&on.has(r.id)).length;
+  $('pct').textContent=fmt(got.length/all.length*100);
+  $('count').textContent=got.length+' of '+all.length+' countries';
+  const sum=a=>a.reduce((s,r)=>s+r.area,0);
+  $('sub').textContent=on.size?fmt(sum(rows.filter(r=>on.has(r.id)))/sum(rows)*100)+' of all land'+(t?', '+t+(t>1?' territories':' territory'):''):'Tap one to turn it green';
+  for(const b of $('regions').children){
+    const a=all.filter(r=>r.region===b.dataset.r), n=a.filter(r=>on.has(r.id)).length;
+    b.children[1].textContent=n+' of '+a.length;b.querySelector('u').style.width=n/a.length*100+'%';
+    b.setAttribute('aria-pressed',region===b.dataset.r);
+  }
+  $('reset').hidden=!on.size;
+  filter();if(globe)globe.draw();
+}
+function filter(){
+  const q=norm($('q').value.trim());const w=$('where').value;let c=0,t=0;
+  for(const r of rows){
+    const show=(!w||r.region===w)&&(!only||on.has(r.id))&&(!q||r.key.includes(q));
+    r.btn.hidden=!show;if(show)r.country?c++:t++;
+  }
+  $('terr').hidden=!t;$('only').setAttribute('aria-pressed',only);
+  $('none').hidden=c+t>0;$('none').textContent=only&&!on.size?'Nothing marked yet. Tap a country on the map to start.':'No match here. Try another spelling, or turn off the filters.';
+}
+
+/* ---------- marking and undo ---------- */
+function set(changes,text){           // changes: {id: true|false}
+  last={};
+  for(const id in changes){last[id]=on.has(id);changes[id]?on.add(id):on.delete(id)}
+  keep();render();
+  $('msg').textContent=text;$('undo').hidden=false;$('toast').hidden=false;$('toast').classList.toggle('up',!$('home').hidden);
+  clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6000);
+}
+const toggle=id=>{const v=!on.has(id);if(v)look=id;set({[id]:v},by[id].name+(v?' added':' removed'))};
+$('undo').onclick=()=>{if(last){set(last,'Undone');$('undo').hidden=true}};
+$('reset').onclick=()=>set(Object.fromEntries([...on].map(i=>[i,false])),'Map cleared');
+
+/* ---------- zoom, taps, tooltip ---------- */
+function interact(){
+  const svg=d3.select('#svg'), tall=innerWidth<600, view=tall?[[0,-104],[1000,556]]:[[0,0],[1000,452]], H=view[1][1]-view[0][1];
+  $('svg').setAttribute('viewBox','0 '+view[0][1]+' 1000 '+H);
+  const zoom=d3.zoom().scaleExtent([1,24]).extent(view).translateExtent(view)
+    // One finger or a plain wheel scrolls the page until the map is zoomed in
+    .filter(e=>e.type==='wheel'?e.ctrlKey||e.metaKey||svg.node().__zoom.k>1:e.type.startsWith('touch')?e.touches.length>1||svg.node().__zoom.k>1:!e.button&&e.type!=='dblclick')
+    .on('zoom',({transform:t})=>{
+      $('g').setAttribute('transform',t);$('svg').classList.toggle('z',t.k>1);$('tip').hidden=true;
+      size(t.k);
+    });
+  const size=k=>{const px=$('svg').clientWidth/1000||1, r=Math.min(3.2,2.2+k*.25)/px/Math.pow(k,.75);for(const c of $('g').querySelectorAll('circle'))c.setAttribute('r',r)};
+  svg.call(zoom).on('dblclick.zoom',null);
+  const ro=new ResizeObserver(()=>size(svg.node().__zoom.k));ro.observe($('svg'));
+  const go=()=>calm?svg:svg.transition().duration(500);
+  $('zin').onclick=()=>go().call(zoom.scaleBy,2);
+  $('zout').onclick=()=>go().call(zoom.scaleBy,.5);
+  const world=()=>go().call(zoom.transform,d3.zoomIdentity);
+  $('zall').onclick=()=>{region='';render();world()};
+  $('regions').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    region=region===b.dataset.r?'':b.dataset.r;render();
+    if(!region)return world();
+    const [l,t,r,m]=BOX[region],k=Math.min(1000/(r-l),H/(m-t));
+    go().call(zoom.transform,d3.zoomIdentity.translate(500,226).scale(k).translate(-(l+r)/2,-(t+m)/2));
+  };
+  $('svg').addEventListener('click',e=>{
+    let id=e.target.dataset.id;
+    if(!id||e.target.tagName!=='circle'){            // near a small-country dot counts as tapping it
+      let best=9;for(const c of $('g').querySelectorAll('circle')){const b=c.getBoundingClientRect(),d=Math.hypot(b.x+b.width/2-e.clientX,b.y+b.height/2-e.clientY);if(d<best&&(!id||d<b.width/2+2)){best=d;id=c.dataset.id}}
+    }
+    if(id)toggle(id);
+  });
+  $('svg').addEventListener('pointermove',e=>{
+    const id=e.pointerType==='mouse'&&!e.buttons&&e.target.dataset.id, tip=$('tip');
+    tip.hidden=!id;if(!id)return;
+    const b=$('map').getBoundingClientRect();tip.textContent=by[id].name;
+    const w=tip.offsetWidth/2;tip.style.left=Math.max(w,Math.min(b.width-w,e.clientX-b.x))+'px';tip.style.top=e.clientY-b.y+'px';
+  });
+  $('svg').addEventListener('pointerleave',()=>$('tip').hidden=true);
+}
+for(const i of ['countries','territories'])$(i).onclick=e=>{const b=e.target.closest('button');if(b)toggle(b.dataset.id)};
+$('q').oninput=$('where').onchange=filter;
+$('only').onclick=()=>{only=!only;filter()};
+
+/* ---------- pages ---------- */
+const PAGES=['home','flat','all'];
+function page(p){
+  for(const n of PAGES)$(n).hidden=n!==p;
+  for(const b of document.querySelectorAll('nav button'))b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  $('toast').hidden=true;
+  if(p==='home'&&globe&&look){globe.face(look);look=null}
+}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)page(b.dataset.p)};
+$('add').onclick=()=>{page('all');$('q').focus()};
+// Android's back button: return to Home first; false lets the app close
+window.goBack=()=>{if(!$('home').hidden)return false;page('home');return true};
+
+/* ---------- globe ---------- */
+function makeGlobe(shapes){
+  const cv=$('globe'),c=cv.getContext('2d'),proj=d3.geoOrthographic().precision(.6),path=d3.geoPath(proj,c),grid=d3.geoGraticule10(),geo=Object.fromEntries(shapes.map(s=>[s.id,s]));
+  let W=0,H=0,R=0,frame=0,spin=0,drag=null;
+  const seen=on.size?d3.geoCentroid({type:'MultiPoint',coordinates:[...on].filter(i=>geo[i]).map(i=>geo[i].ll)}):[58,22];
+  const turn=(l,p)=>proj.rotate([l,Math.max(-75,Math.min(75,p))]);
+  turn(-(seen[0]||0),-(seen[1]||0));
+  const dots=shapes.filter(s=>s.dot), solid=shapes.filter(s=>s.g);
+  const visible=ll=>{const r=proj.rotate();return d3.geoDistance(ll,[-r[0],-r[1]])<1.5};
+  const shade=(stops)=>{const g=c.createRadialGradient(W/2-R*.35,H/2-R*.4,0,W/2-R*.35,H/2-R*.4,R*1.6);stops.forEach(([a,b])=>g.addColorStop(a,b));return g};
+  const ball=f=>{c.beginPath();c.arc(W/2,H/2,R,0,7);c.fillStyle=f;c.fill()};
+  function paint(){
+    frame=0;if(!W)return;
+    c.clearRect(0,0,W,H);ball(shade([[0,'#3a9cc4'],[1,'#0d4465']]));
+    c.beginPath();path(grid);c.strokeStyle='rgba(255,255,255,.14)';c.lineWidth=1;c.stroke();
+    c.lineWidth=.6;c.strokeStyle='#6d6549';
+    for(const v of [false,true]){c.beginPath();for(const s of solid)if(on.has(s.id)===v)path(s.g);c.fillStyle=v?'#3ccc6a':'#efe5c9';c.fill();c.stroke()}
+    ball(shade([[0,'rgba(0,16,24,0)'],[.5,'rgba(0,16,24,0)'],[1,'rgba(0,16,24,.6)']]));
+    c.lineWidth=1;
+    for(const s of dots)if(visible(s.ll)){const [x,y]=proj(s.ll),v=on.has(s.id);c.beginPath();c.arc(x,y,v?4.5:2.6,0,7);c.fillStyle=v?'#3ccc6a':'#efe5c9';c.fill();c.strokeStyle=v?'#0d5226':'#6d6549';c.stroke()}
+  }
+  const draw=()=>{if(!frame)frame=requestAnimationFrame(paint)};
+  const ro=new ResizeObserver(()=>{
+    W=cv.clientWidth;H=cv.clientHeight;if(!W)return;
+    const d=Math.min(2.5,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);
+    R=Math.max(40,Math.min(W*.58,H/2-2));proj.scale(R).translate([W/2,H/2]);draw();
+  });ro.observe(cv);
+  const stop=()=>{cancelAnimationFrame(spin);spin=0};
+  const face=id=>{                      // turn smoothly until a country faces the viewer
+    stop();const a=proj.rotate(),ll=geo[id].ll,b=[a[0]+((((-ll[0]-a[0])%360)+540)%360-180),Math.max(-75,Math.min(75,-ll[1]))],t0=performance.now();
+    if(calm){turn(...b);return draw()}
+    const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/800)),e=k*k*(3-2*k);turn(a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e);draw();spin=k<1?requestAnimationFrame(step):0};spin=requestAnimationFrame(step);
+  };
+  cv.onpointerdown=e=>{if(drag)return;stop();cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,r:proj.rotate(),moved:false,vx:0,vy:0,lx:e.clientX,ly:e.clientY,t:e.timeStamp}};
+  cv.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<8)return;drag.moved=true;
+    const k=57.3/R;turn(drag.r[0]+dx*k,drag.r[1]-dy*k);draw();
+    const dt=Math.max(1,e.timeStamp-drag.t);drag.vx=(e.clientX-drag.lx)/dt;drag.vy=(e.clientY-drag.ly)/dt;drag.lx=e.clientX;drag.ly=e.clientY;drag.t=e.timeStamp;
+  };
+  cv.onpointercancel=()=>drag=null;
+  cv.onpointerup=e=>{
+    if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
+    if(!d.moved)return tap(e.offsetX,e.offsetY);
+    if(calm||e.timeStamp-d.t>60)return;
+    let {vx,vy}=d,last=performance.now();          // keep turning after a flick, slowing down
+    const step=t=>{const dt=Math.min(40,Math.max(0,t-last));last=t;const r=proj.rotate(),k=57.3/R;turn(r[0]+vx*dt*k,r[1]-vy*dt*k);const f=Math.pow(.996,dt);vx*=f;vy*=f;draw();spin=Math.hypot(vx,vy)>.02?requestAnimationFrame(step):0};spin=requestAnimationFrame(step);
+  };
+  function tap(x,y){
+    if(Math.hypot(x-W/2,y-H/2)>R)return;
+    let id=null,best=16;
+    const ll=proj.invert([x,y]),hit=solid.find(s=>d3.geoContains(s.g,ll));
+    // a dot wins on a direct tap, or nearby when the finger landed in the sea
+    for(const s of dots)if(visible(s.ll)){const p=proj(s.ll),d=Math.hypot(p[0]-x,p[1]-y);if(d<best&&(!hit||d<7)){best=d;id=s.id}}
+    id=id||hit?.id;if(id&&by[id]){toggle(id);look=null}
+  }
+  return{draw,face,proj};
+}
+
+(async()=>{
+  let shapes;
+  try{
+    shapes=await (await fetch('globe.json')).json();
+    const res=await fetch('countries.json');if(!res.ok)throw 0;
+    const reader=res.body.getReader(),parts=[];let n=0;
+    for(let c;!(c=await reader.read()).done;){parts.push(c.value);n+=c.value.length;$('count').textContent='Loading the map… '+Math.round(n/1024)+' KB'}
+    rows=JSON.parse(await new Blob(parts).text());
+  }catch{$('count').textContent='The map did not load. Reload the page to try again.';return}
+  by=Object.fromEntries(rows.map(r=>[r.id,r]));
+  build();globe=makeGlobe(shapes);render();interact();
+})();
+}
+</script>
+</body>
+</html>

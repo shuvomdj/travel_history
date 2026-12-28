@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.travelmap'
+    compileSdk 35
+    defaultConfig { applicationId 'app.travelmap'; minSdk 26; targetSdk 35; versionCode 4; versionName '2.2' }
+    // The release key is private: keystore.properties and the .jks file are not in the repository.
+    // Without them, release builds are left unsigned; use assembleDebug to try the app.
+    def keyFile = rootProject.file('keystore.properties')
+    if (keyFile.exists()) {
+        def k = new Properties(); keyFile.withInputStream { k.load(it) }
+        signingConfigs { own { storeFile file(k.storeFile); storePassword k.storePassword; keyAlias k.keyAlias; keyPassword k.keyPassword } }
+        buildTypes.release.signingConfig signingConfigs.own
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
